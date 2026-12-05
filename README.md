@@ -1,5 +1,50 @@
 # Klaviyo Flows Competitive Analysis
 
+<!-- pm-agent-operating-guide:start -->
+## Using the Scrawler to turn UX evidence into a delivery backlog
+
+A PM can use this workflow to decide which observed journey-building obstacle deserves an engineering investigation and how to verify the proposed fix. The [Scrawler skill](.cursor/skills/cjb-scrawler/SKILL.md) defines the browser task, persona, evidence, and stop conditions. The PM chooses the task and reviews severity, design or research checks the observation, and an engineer owns the proposed change and its retest.
+
+| Problem and criticality | How the workflow helps | PM or business decision |
+|---|---|---|
+| A competitor comparison identifies a missing feature but leaves the customer task unclear. | The [e-commerce](cjb-scrawler/personas/ecommerce.md) and [professional-services](cjb-scrawler/personas/proserv.md) playbooks give the agent a concrete objective and expected end state. | Test whether the observed friction applies to a strategically important use case. |
+| One failed step can prevent a customer from finishing a draft. | The agent records an expected and observed result, stage, persona, severity, and evidence against a [shared finding schema](cjb-scrawler/findings-schema.json). | Distinguish a reproducible blocker from unfamiliarity with a feature. |
+| Multiple observations of one symptom consume triage time. | The [backlog generator](scripts/synthesize_scrawler_fix_backlog.py) keeps failed and blocked steps, orders them by severity, and groups matching stage/title prefixes. | Review one candidate fix per group and split different causes before assigning work. |
+| An appealing idea can reach engineering without a reproducible acceptance check. | Each card pairs a proposed fix and engineering lane with the step to rerun. | Agree on an observable retest before committing capacity. |
+
+### Run path and evidence
+
+1. Select a persona task and its expected draft state. The skill can drive a browser session. The [Playwright entry point](scripts/run_cjb_scrawler_playwright.py) offers a scripted route for a designated test account.
+2. Append step observations, preserving timestamps and evidence references. The [finding writer](cjb-scrawler/scripts/append_finding.py) separates observed behavior from the proposed fix.
+3. Build the [audit report](scripts/build_cjb_scrawler_report.py) and [fix cards](scripts/synthesize_scrawler_fix_backlog.py) over the intended run. Both scripts load the findings directory, so isolate each verification batch.
+4. Review the card with design and engineering. Treat the supplied hypothesis, effort, impact proxy, and roadmap mapping as inputs for judgment. The generated backlog includes fixed authentication-summary text, which requires an independent check against the actual step evidence.
+
+On December 5, 2026, a local replay reconstructed the step log from the [published audit](cjb-scrawler-report.html) and exercised both generators. Seventeen archived observations yielded four cards. Every card contained a proposed fix and a validation step. OpenAI Codex then independently refined the four non-pass records into two scoped product investigations and two audit follow-ups, each with an owner and observable acceptance criteria. The replay verifies agent-authored backlog refinement on historical evidence. A new customer journey session and engineering acceptance remain unverified.
+
+### Measuring value
+
+For two refinement cycles, record elapsed PM and engineering minutes from issue intake to an accepted fix card, including duplicate review and rewriting. Have an engineer independently rerun each sampled step. Track the share of cards reproduced, the share accepted without rewriting, and days from observation to retest. For innovation, track proposed changes that graduate to a user-tested alternative. After shipment, compare draft completion for exposed and comparable users and document other changes that could explain a difference. This run measured generated cards; customer impact still requires product evidence.
+
+### Verification record · December 5, 2026
+
+**Run date** December 5, 2026. **Operator** OpenAI Codex. **Input** The published [17-step audit](https://github.com/deepakp1308/klaviyo-flows-competitive-analysis/blob/6df60a8869eee8c06c935c7f77b4292512f2ae0c/cjb-scrawler-report.html) at revision `6df60a8869eee8c06c935c7f77b4292512f2ae0c`. **Workflow** The post-run synthesis section of the [stored Scrawler skill](https://github.com/deepakp1308/klaviyo-flows-competitive-analysis/blob/6df60a8869eee8c06c935c7f77b4292512f2ae0c/.cursor/skills/cjb-scrawler/SKILL.md). The account interactions described by the source took place during the historical run.
+
+#### What executed
+
+Codex decoded the published step table into one record per step and preserved the original statuses. The unmodified Python report and backlog generators both exited successfully. The report contained 17 steps and four distinct non-pass records. The backlog contained four proposed-fix and validation fields. The generated Markdown had SHA-256 `7456d8d987654b955d536dc1570c7e4bed064a57b35ea15db03ac23933cca8ba`. Its fixed authentication summary conflicts with a successful historical login recorded in the source. We excluded that generic text from the evidence assessment.
+
+Codex then read all four non-pass records and authored the following refinement decisions. These decisions add independent hypotheses, scope, ownership, and acceptance checks beyond the generator's defaults. Two findings warrant product investigations. The other two identify gaps in the audit itself. No customer impact or revenue estimate was assigned.
+
+| Source step and evidence | Smallest work item and rationale | Ownership and acceptance |
+|---|---|---|
+| `ecom_01_intent`, discovery, observed failure, P1 in archive. The picker exposed category tabs and the observer could not search. | Test whether someone who knows the trigger name can locate it across categories. Prototype a name search that preserves the existing browse path. Keep recommendation ranking and other picker changes outside this slice. | Journey design and picker engineering. Given a valid trigger outside the current category, entering part of its displayed name must reveal it and selection must add that trigger to a draft. Clearing the query must restore category browsing. Retest one name with no match. Recheck severity with independently observed users. |
+| `ecom_03_email1`, composition, observed failure, P2 in archive. Opening an email step led to a campaign wizard. | First scope a round-trip continuity check. The source shows a context switch and leaves actual data loss unproven. Route to the editor integration team with evidence of whether returning to the journey preserves the intended node and draft text. | Journey/editor integration. From one draft with two distinguishable email nodes, edit the second node, save, return to the journey, and reopen both nodes. Pass when the entered text belongs to the selected node and the other node retains its original content. If that succeeds, test wayfinding before opening a persistence bug. |
+| `ecom_06_delay2`, journey assembly, blocked in the archive. The longer sequence was unfinished. | Split audit completion from product investigation. Allocate a repeat session that first saves a short sequence, then appends the next delay and email, documenting each intermediate state. | Audit owner. Record the saved draft state after each operation and capture the first independently repeatable failing step. An unfinished session stays blocked. File a product defect only when an attempted operation fails against an explicit expectation. |
+| `setup_04_segment`, setup, blocked in the archive. The time box expired while contacts remained individually searchable. | Create a preflight task to confirm a designated test segment is available before timing the journey task. Preserve the original setup observation separately from the journey outcome. | Test-workspace owner. Record the prerequisite as present or unavailable before task timing begins. If unavailable, close the run as blocked at setup and retain a separate issue only if a reproduced setup failure warrants one. |
+
+**Verified scope** Agent-authored refinement of dated, previously observed evidence with testable acceptance checks. No new authenticated browser audit, engineering handoff, implemented fix, or customer retest occurred during this replay.
+<!-- pm-agent-operating-guide:end -->
+
 **Live site:** [deepakp1308.github.io/klaviyo-flows-competitive-analysis](https://deepakp1308.github.io/klaviyo-flows-competitive-analysis/)
 
 An AI-agent-powered competitive intelligence platform that produces multi-layered strategy briefs for Mailchimp's automation and editor products. Covers Klaviyo, Shopify, six emerging threats, and Mailchimp's own Unified Builder and CJB roadmap — synthesized from 28K+ Voice-of-Customer data points, BigQuery product health telemetry, internal repo forensics, and live browser-based UX audits.
